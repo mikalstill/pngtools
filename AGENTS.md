@@ -125,7 +125,9 @@ Or run individual checks manually:
   runs a 60-second smoke test per target on every PR touching parsing
   code, and a 30-minute run per target nightly. Two targets exist:
   `fuzz_pngchunks` (the manual chunk walker) and `fuzz_pnginfo` (our
-  libpng usage). Crashes are uploaded as workflow artifacts. When a
-  *scheduled* run fails, a `fuzz-failure`-labelled GitHub issue is
-  filed (or reused, one per target) so failures are noticed even when
-  nobody is watching the Actions tab.
+  libpng usage). Crashes are uploaded as workflow artifacts. When the
+  fuzzer step of a *scheduled* run fails, a `fuzz-failure`-labelled
+  GitHub issue is filed (or reused, one per target) so failures are
+  noticed even when nobody is watching the Actions tab. The issue
+  steps are deliberately gated on that one step rather than on the
+  job, so infrastructure failures do not masquerade as fuzz findings.

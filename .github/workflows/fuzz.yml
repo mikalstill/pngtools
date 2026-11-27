@@ -88,6 +88,7 @@ jobs:
         run: ./seed-corpus.sh
 
       - name: Run fuzzer
+        id: run-fuzzer
         working-directory: fuzz
         env:
           DURATION: ${{ steps.params.outputs.duration }}
@@ -116,8 +117,16 @@ jobs:
           path: fuzz/corpus/${{ matrix.target }}
           key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
 
+      # Only the fuzzer step produces reproducers, and only the fuzzer step
+      # says anything about the health of the target. Gating these two steps
+      # on the job as a whole meant an apt mirror hiccup or a build break
+      # filed a "target unhealthy" issue pointing at a crash artifact that
+      # was never created (issue #43). The failure() call is required as
+      # well as the conclusion check: a condition with no status function
+      # in it gets an implicit success(), which would skip the step in
+      # exactly the case it is meant to run in.
       - name: Upload crash artifacts
-        if: failure()
+        if: failure() && steps.run-fuzzer.conclusion == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}-crashes-${{ github.run_id }}
@@ -131,7 +140,10 @@ jobs:
           retention-days: 30
 
       - name: File or update tracking issue
-        if: failure() && github.event_name == 'schedule'
+        if: |
+          failure()
+          && steps.run-fuzzer.conclusion == 'failure'
+          && github.event_name == 'schedule'
         uses: JasonEtco/create-an-issue@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
