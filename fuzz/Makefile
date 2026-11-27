@@ -12,8 +12,14 @@
 # you need a specific version.
 CC = clang
 SANITIZERS ?= address,undefined
+# UndefinedBehaviorSanitizer defaults to "recover": it prints a diagnostic
+# and carries on, so the target still exits zero and CI stays green while
+# the log fills up with real findings. -fno-sanitize-recover=undefined
+# turns a UB report into an abort, which libFuzzer records as a crash and
+# saves a reproducer for, the same as any ASan finding.
 FUZZ_CFLAGS = -O1 -g -fno-omit-frame-pointer \
               -fsanitize=fuzzer,$(SANITIZERS) \
+              -fno-sanitize-recover=undefined \
               -I..
 
 PNG_CFLAGS := $(shell pkg-config --cflags libpng 2>/dev/null)
