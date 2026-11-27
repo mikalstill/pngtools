@@ -101,11 +101,15 @@ Or run individual checks manually:
 
 - **pngchunks does manual binary parsing.** It does not use libpng
   and instead memory-maps the file and walks chunk headers directly.
-  Be especially careful with endianness (uses `ntohl`) and struct
-  packing assumptions when modifying this code. The parser lives in
-  `pngchunks_walk()` so it can be driven from both `main()` and the
-  fuzz harness in `fuzz/fuzz_pngchunks.c`. If you change the
-  signature or output, update both callers.
+  Chunk fields are read a byte at a time through
+  `pngchunks_read_be32()` and `memcpy()`. Do not reintroduce a cast
+  from the mapped buffer to a struct pointer: PNG chunk boundaries are
+  not four byte aligned (the IHDR payload is thirteen bytes), so such a
+  cast is an unaligned access, and struct padding does not match the
+  wire format either. The parser lives in `pngchunks_walk()` so it can
+  be driven from both `main()` and the fuzz harness in
+  `fuzz/fuzz_pngchunks.c`. If you change the signature or output,
+  update both callers.
 
 - **DocBook man pages live in man/*.sgml.in.** These are templates
   processed by `configure` to substitute `@PACKAGE_VERSION@`. If
