@@ -5,6 +5,11 @@ attacker-controlled bytes. Built with clang's libFuzzer + AddressSanitizer
 + UndefinedBehaviorSanitizer. Run nightly in CI; a 60-second smoke test
 runs on every PR.
 
+The targets are built with `-fno-sanitize-recover=undefined`, so a UB
+finding aborts rather than printing a diagnostic and continuing. Without
+that flag UBSan reports do not fail the run, and a nightly job can stay
+green for months while logging the same real bug on every input.
+
 ## Targets
 
 - **fuzz_pngchunks** -- exercises `pngchunks_walk()`, the custom
